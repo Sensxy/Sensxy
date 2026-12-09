@@ -29,6 +29,8 @@ Off the clock you'll find me gaming, travelling, reading manga (and watching ani
 
 <p align="center">
   <img src="https://skillicons.dev/icons?i=python,js,react,flask,postgres,docker,kubernetes,mongodb,linux,bash,githubactions,git,java,cpp,threejs,blender,unity&perline=9" alt="Python, JavaScript, React, Flask, PostgreSQL, Docker, Kubernetes, MongoDB, Linux, Bash, GitHub Actions, Git, Java, C++, three.js, Blender, Unity">
+  <br>
+  <a href="https://claude.ai"><img src="https://img.shields.io/badge/Claude-AI_co--pilot-0a1a10?style=for-the-badge&logo=claude&logoColor=43ff8e&labelColor=000" alt="Claude"></a>
 </p>
 
 <img src="assets/ch-facts.svg" width="100%" alt="Section 4: Specimen log">

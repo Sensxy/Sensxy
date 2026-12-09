@@ -18,6 +18,7 @@ from PIL import Image, ImageOps
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "assets")
+SRC = os.path.join(HERE, "..", "assets", "src")
 ART = os.environ.get("PORTFOLIO_ART", os.path.join(HERE, "..", "..", "portfolio", "assets", "art", "manga"))
 FONTS = {
     "anton": ("/usr/share/fonts/truetype/google-fonts/ofl/anton/Anton-Regular.ttf", None),
@@ -140,11 +141,13 @@ def typed(font, s, x, y, size, delay, dur=None, fill=G, track=0, bg=BG):
 TYPE_CSS = "@keyframes type{0%{transform:scaleX(1)}100%{transform:scaleX(0)}}"
 
 
-def embed_green(name, width):
+def embed_green(name, width, punch=False):
     im = Image.open(os.path.join(ART, name)).convert("L")
     h = round(im.size[1] * width / im.size[0])
     im = im.resize((width, h), Image.LANCZOS)
-    im = ImageOps.colorize(im, black="#020a05", white="#3ee883", mid="#13603a").quantize(20)
+    if punch:
+        im = ImageOps.autocontrast(im, cutoff=2)
+    im = ImageOps.colorize(im, black="#020a05", white="#8dffb8" if punch else "#3ee883", mid="#1f8a4c" if punch else "#13603a").quantize(20)
     buf = io.BytesIO()
     im.save(buf, "PNG", optimize=True)
     return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode(), width, h
@@ -340,19 +343,26 @@ def facts():
     stamp = (f'<g class="stamp" transform="rotate(-14 {cx} 230)"><rect x="{cx - 120}" y="208" width="240" height="46" fill="none" stroke="{RED}" stroke-width="4"/>'
              + text("anton", "QUARANTINED", cx, 245, 34, anchor="middle", track=3, fill=RED) + "</g>")
     p1 = pod(xs[0], "01", "HOSTILE: CHEESE", "will eat almost anything else",
-             tube(cx, 70, 320, 150, cheese, 3) + stamp)
+             tube(cx, 64, 298, 150, cheese, 3) + stamp)
 
     # 2: favourite games as data cartridges
-    def cart(x, y, t1, t2, cls):
-        return (f'<g class="{cls}" filter="url(#glowS)"><rect x="{x}" y="{y}" width="130" height="170" rx="6" fill="{BG}" stroke="{G}" stroke-width="3"/>'
-                f'<rect x="{x + 14}" y="{y + 14}" width="102" height="80" fill="url(#grid)" stroke="{GD}" stroke-width="2"/>'
-                + "".join(f'<rect x="{x + 22 + k * 15}" y="{y + 154}" width="9" height="16" fill="{G}"/>' for k in range(6))
-                + text("anton", t1, x + 65, y + 122, fit("anton", t1, 112, 22), anchor="middle", track=1, fill=G)
-                + text("anton", t2, x + 65, y + 144, fit("anton", t2, 112, 18), anchor="middle", track=1, fill=G) + "</g>")
+    def cart(x, y, t1, t2, cls, img, align="xMidYMid"):
+        cw, lw, lh = 164, 148, 92
+        uri, iw, ih = embed_green(os.path.join(SRC, img), 320, punch=True)
+        cid = "lab" + cls
+        return (f'<g class="{cls}"><rect x="{x}" y="{y}" width="{cw}" height="196" rx="6" fill="{BG}" stroke="{G}" stroke-width="3" filter="url(#glowS)"/>'
+                f'<clipPath id="{cid}"><rect x="{x + 8}" y="{y + 8}" width="{lw}" height="{lh}"/></clipPath>'
+                f'<image href="{uri}" x="{x + 8}" y="{y + 8}" width="{lw}" height="{lh}" preserveAspectRatio="{align} slice" clip-path="url(#{cid})"/>'
+                f'<rect x="{x + 8}" y="{y + 8}" width="{lw}" height="{lh}" fill="url(#scan)" opacity=".5"/>'
+                f'<rect x="{x + 8}" y="{y + 8}" width="{lw}" height="{lh}" fill="none" stroke="{G}" stroke-width="2"/>'
+                + "".join(f'<rect x="{x + 32 + k * 17}" y="{y + 180}" width="10" height="16" fill="{G}"/>' for k in range(6))
+                + f'<g filter="url(#glowS)">'
+                + text("anton", t1, x + cw / 2, y + 136, fit("anton", t1, 144, 24), anchor="middle", track=1, fill=G)
+                + text("anton", t2, x + cw / 2, y + 162, fit("anton", t2, 144, 20), anchor="middle", track=1, fill=G) + "</g></g>")
     x2 = xs[1]
     p2 = pod(x2, "02", "FAVORITE GAMES", "can't pick one. won't pick one.",
-             cart(x2 + 40, 96, "DISCO", "ELYSIUM", "c0") + cart(x2 + 208, 88, "PATHOLOGIC", "2", "c1")
-             + f'<g class="pulse">{text("anton", "VS", x2 + pw / 2 + 4, 200, 34, anchor="middle", fill=AMB)}</g>')
+             cart(x2 + 14, 86, "DISCO", "ELYSIUM", "c0", "disco-elysium.png") + cart(x2 + 200, 74, "PATHOLOGIC", "2", "c1", "pathologic-2.png", align="xMinYMid")
+             + f'<g class="pulse">{text("anton", "VS", x2 + pw / 2 + 4, 196, 34, anchor="middle", fill=AMB)}</g>')
 
     # 3: forearm scan with a sleeve of panels
     x3 = xs[2]
