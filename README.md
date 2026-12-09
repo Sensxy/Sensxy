@@ -4,9 +4,6 @@
 
 <p align="center">
   <a href="https://sensxy.github.io/portfolio/"><img src="https://img.shields.io/badge/Portfolio-Read_the_manga-0a1a10?style=for-the-badge&logo=bookstack&logoColor=43ff8e&labelColor=000" alt="Portfolio"></a>
-  <a href="https://www.linkedin.com/in/ozan-hessick-16043031a"><img src="https://img.shields.io/badge/LinkedIn-Connect-0a1a10?style=for-the-badge&logo=linkedin&logoColor=43ff8e&labelColor=000" alt="LinkedIn"></a>
-  <a href="https://www.tiktok.com/@sensxy"><img src="https://img.shields.io/badge/TikTok-@sensxy-0a1a10?style=for-the-badge&logo=tiktok&logoColor=43ff8e&labelColor=000" alt="TikTok"></a>
-  <a href="https://www.instagram.com/strawhat_ozan"><img src="https://img.shields.io/badge/Instagram-@strawhat__ozan-0a1a10?style=for-the-badge&logo=instagram&logoColor=43ff8e&labelColor=000" alt="Instagram"></a>
   <a href="https://sensxy.github.io/portfolio/assets/Ozan_Hessick_Resume.pdf"><img src="https://img.shields.io/badge/Résumé-PDF-0a1a10?style=for-the-badge&logo=readdotcv&logoColor=43ff8e&labelColor=000" alt="Résumé"></a>
 </p>
 
