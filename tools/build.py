@@ -253,7 +253,7 @@ def section(title, note):
 
 # ------------------------------------------------------------------ the letter (about)
 def letter():
-    W, H = 1200, 904
+    W, H = 1200, 1300
     flat = " ".join(p for p in LETTER if p)
     body = (f'<rect width="{W}" height="{H}" fill="{VOID}"/>'
             f'<g class="settle"><image href="{jpeg_uri("letter.png", W, H)}" width="{W}" height="{H}"/></g>' + grain(W, H, .12))
@@ -288,7 +288,7 @@ def item(c):
 
 # ------------------------------------------------------------------ memos (fun facts)
 def memos():
-    W, H = 1200, 460
+    W, H = 1200, 700
     body = f'<image href="{jpeg_uri("memos.png", W, H)}" width="{W}" height="{H}"/>' + grain(W, H, .12)
     return svg(W, H, body, label="Three memos pinned to a wall. Do not open: there is cheese in this box, I'll eat almost anything else, not that. "
                "Two games: Disco Elysium and Pathologic 2, don't ask me to pick one. Left arm: a sleeve of manga panels, inked one page at a time.")

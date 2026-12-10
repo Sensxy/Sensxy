@@ -28,7 +28,7 @@ WOOD.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = .75
 box("desk", (0, 0, -.1), (14, 10, .2), WOOD, bw=0)
 
 # ------------------------------------------------------------------ the letter: folded in thirds, flattened out again
-PW, PH = 3.0, 3.9
+PW, PH = 3.2, 4.6
 
 
 def folds(x, y):
@@ -43,8 +43,8 @@ letter = empty("letter", (-.35, 0, 0.06), (0, 0, math.radians(-3)))
 paper = sheet("paper", PW, PH, PAPER, cuts=60, warp=folds, thick=.006)
 paper.parent = letter
 
-text_objs = [label(LETTER, (-PW / 2 + .3, PH / 2 - .4, .05), .165, m=INK, align="LEFT", fnt="GARAIT.TTF", width=PW - .6, spacing=1.15),
-             label(SIGNATURE, (PW / 2 - .45, -PH / 2 + .55, .05), .26, m=INK, align="RIGHT", fnt="GARAIT.TTF")]
+text_objs = [label(LETTER, (-PW / 2 + .28, PH / 2 - .42, .05), .225, m=INK, align="LEFT", fnt="GARAIT.TTF", width=PW - .5, spacing=1.1),
+             label(SIGNATURE, (PW / 2 - .45, -PH / 2 + .6, .05), .32, m=INK, align="RIGHT", fnt="GARAIT.TTF")]
 for t in text_objs:
     t.parent = letter
 # turn the lettering into meshes and lay them onto the paper so they follow its folds
@@ -67,7 +67,7 @@ for k in range(7):
     d.parent = letter
 
 # ------------------------------------------------------------------ the envelope, torn open
-env = empty("env", (2.85, 1.25, .03), (0, 0, math.radians(14)))
+env = empty("env", (2.35, 1.75, .03), (0, 0, math.radians(14)))
 sheet("env_body", 2.4, 1.5, ENVELOPE, cuts=20, warp=lambda x, y: .02 * (x / 1.2) ** 2, thick=.01).parent = env
 flap = bpy.data.meshes.new("flap")
 import bmesh as _bm
@@ -81,7 +81,7 @@ fo.parent = env
 label("For you", (0, -.25, .014), .2, m=INK, fnt="GARAIT.TTF").parent = env
 
 # ------------------------------------------------------------------ a rusted key
-key = empty("key", (2.55, -1.55, .055), (0, 0, math.radians(-28)))
+key = empty("key", (1.95, -1.95, .055), (0, 0, math.radians(-28)))
 torus("bow", (-.55, 0, 0), .2, .045, RUST).parent = key
 cyl("shaft", (.1, 0, 0), .04, 1.1, RUST, rot=(0, math.radians(90), 0), bw=.01).parent = key
 for k, (dx, h) in enumerate(((.42, .22), (.55, .16), (.6, .26))):
@@ -92,5 +92,5 @@ cyl("collar", (-.3, 0, 0), .06, .08, RUST, rot=(0, math.radians(90), 0), bw=.01)
 world("#0f0a08", strength=.15)
 light("lamp", "SPOT", (-3.5, 2.5, 6.5), 3000, (1, .74, .48), size=.8, target=(0, 0, 0), spot=70, blend=.9)
 light("fill", "AREA", (4, -4, 4), 80, (.6, .65, .75), size=4, target=(0, 0, 0))
-camera((.6, -1.3, 9.2), (.6, 0, 0), lens=55, fstop=8, rot=(math.radians(8), 0, 0))
-render("letter", 1500, 1130, samples=384)
+camera((.05, -1.3, 9.2), (.05, 0, 0), lens=64, fstop=8, rot=(math.radians(8), 0, 0))
+render("letter", 1500, 1625, samples=384)

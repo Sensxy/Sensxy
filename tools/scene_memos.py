@@ -38,9 +38,9 @@ def ink_onto(obj, target, offset=.004):
     return obj
 
 
-MW, MH = 3.3, 3.9
+MW, MH = 3.6, 5.4
 for i, m in enumerate(MEMOS):
-    cx = (i - 1) * 4.1
+    cx = (i - 1) * 4.05
     # built flat facing +Z, then stood up against the wall (+Z ends up facing the camera)
     root = empty("memo", (cx, -.012, .05), (math.radians(90), math.radians(m["tilt"]), 0))
 
@@ -49,12 +49,12 @@ for i, m in enumerate(MEMOS):
     paper = sheet("paper", MW, MH, PAPER, cuts=40, warp=curl, thick=.006)
     paper.parent = root
     bpy.context.view_layer.update()
-    marks = [label(m["title"], (-MW / 2 + .3, MH / 2 - .5, .1), .42, m=INK, align="LEFT", fnt="GARA.TTF"),
-             label(m["body"], (-MW / 2 + .22, -.22, .1), .34, m=INK, align="LEFT", fnt="courbd.ttf", width=MW - .45, spacing=1.05)]
+    marks = [label(m["title"], (-MW / 2 + .3, MH / 2 - .62, .1), .6, m=INK, align="LEFT", fnt="GARA.TTF"),
+             label(m["body"], (-MW / 2 + .22, MH / 2 - 2.45, .1), .54, m=INK, align="LEFT", fnt="courbd.ttf", width=MW - .45, spacing=1.05)]
     for t in marks:
         t.parent = root
     if m["art"] == "stamp":
-        st = empty("stamp", (.05, .55, .1), (0, 0, math.radians(9)))
+        st = empty("stamp", (.05, MH / 2 - 1.55, .1), (0, 0, math.radians(9)))
         st.parent = root
         for (x, y, w, h) in ((0, .32, 2.4, .05), (0, -.32, 2.4, .05), (-1.18, 0, .05, .69), (1.18, 0, .05, .69)):
             b = box("stampline", (x, y, 0), (w, h, .002), RED, bw=0)
@@ -64,7 +64,7 @@ for i, m in enumerate(MEMOS):
         t.parent = st
         marks.append(t)
     elif m["art"] == "panels":
-        y = .95
+        y = MH / 2 - 1.15
         for r in range(3):
             x = -MW / 2 + .3
             while x < MW / 2 - .5:
@@ -89,7 +89,7 @@ for i, m in enumerate(MEMOS):
     rod("needle", (0, 0, 0), (0, .08, 0), .01, STEEL).parent = pin
 
     if m["art"] == "photos":
-        for k, (img, dx, dz, ang) in enumerate((("disco-elysium.png", -.72, .78, 6), ("pathologic-2.png", .72, .68, -5))):
+        for k, (img, dx, dz, ang) in enumerate((("disco-elysium.png", -.78, .05 + MH / 2 - 1.4, 6), ("pathologic-2.png", .78, .05 + MH / 2 - 1.55, -5))):
             ph = empty("photo", (cx + dx, -.07 - k * .015, dz), (math.radians(90), math.radians(ang), 0))
             sheet("frame", 1.55, 1.0, PHOTO_BORDER, loc=(0, -.08, 0), cuts=4, thick=.008).parent = ph
             pic = sheet("pic", 1.4, .64, image_mat(f"img{k}", os.path.join(SRC, img), tint=("#1a120d", "#d9c9a6"), rough=.4),
@@ -101,5 +101,5 @@ world("#0c0807", strength=.1)
 light("bulb", "AREA", (-1.0, -5.0, 6.5), 1500, (1, .78, .55), size=3, target=(0, 0, 0))
 light("bulb2", "SPOT", (-.5, -6, 4), 2500, (1, .8, .6), size=.5, target=(0, 0, .3), spot=100, blend=1)
 light("fill", "AREA", (5, -6, -1), 60, (.6, .65, .75), size=5, target=(0, 0, 0))
-camera((0, -19, .3), (0, 0, .1), lens=50, fstop=11)
-render("memos", 1500, 575, samples=320)
+camera((0, -18, .3), (0, 0, .1), lens=50, fstop=11)
+render("memos", 1500, 875, samples=320)
