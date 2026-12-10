@@ -164,7 +164,7 @@ TAGLINE = ["DevSecOps engineer in FinTech.", "40M+ views across my socials."]
 LETTER = [
     "To whoever finds this,",
     "",
-    "I'm Ozan, a DevSecOps engineer in FinTech, somewhere in the United States. "
+    "I'm Ozan, a DevSecOps engineer in FinTech, somewhere in Utah. "
     "I automate the systems that make a real difference, and I bring a content "
     "creator's instinct to it: 40M+ views across my socials taught me how to make "
     "technical work land with people.",

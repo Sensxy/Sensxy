@@ -8,7 +8,7 @@
   <a href="https://sensxy.github.io/portfolio/assets/Ozan_Hessick_Resume.pdf"><img src="https://img.shields.io/badge/Résumé-PDF-7a3418?style=for-the-badge&logo=readdotcv&logoColor=d9d5cb&labelColor=120d0b" alt="Résumé"></a>
 </p>
 
-<img src="assets/letter.svg" width="100%" alt="A letter on a desk, next to its envelope and a rusted key. To whoever finds this, I'm Ozan, a DevSecOps engineer in FinTech, somewhere in the United States. I automate the systems that make a real difference, and I bring a content creator's instinct to it: 40M+ views across my socials taught me how to make technical work land with people. When I'm not at work, I'm gaming, travelling, reading manga, watching anime, or at the gym. Signed, Ozan.">
+<img src="assets/letter.svg" width="100%" alt="A letter on a desk, next to its envelope and a rusted key. To whoever finds this, I'm Ozan, a DevSecOps engineer in FinTech, somewhere in Utah. I automate the systems that make a real difference, and I bring a content creator's instinct to it: 40M+ views across my socials taught me how to make technical work land with people. When I'm not at work, I'm gaming, travelling, reading manga, watching anime, or at the gym. Signed, Ozan.">
 
 <img src="assets/sec-items.svg" width="100%" alt="Item box: 4 items">
 

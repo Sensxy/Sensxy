@@ -5,7 +5,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *
 
 LETTER = ("To whoever finds this,\n\n"
-          "I'm Ozan, a DevSecOps engineer in FinTech, somewhere in the United States. "
+          "I'm Ozan, a DevSecOps engineer in FinTech, somewhere in Utah. "
           "I automate the systems that make a real difference, and I bring a content "
           "creator's instinct to it: 40M+ views across my socials taught me how to make "
           "technical work land with people.\n\n"
