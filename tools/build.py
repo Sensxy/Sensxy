@@ -397,27 +397,31 @@ def memos():
 
 # ------------------------------------------------------------------ footer: the save room
 def footer():
-    W, H = 1200, 220
-    lines = [("Would you like to save your progress?", FOG, 26, .4), ("Progress saved. Thanks for reading.", ASH, 22, 3.2)]
-    t, defs = "", ""
-    for i, (s, col, sz, delay) in enumerate(lines):
-        tw = F["typeb"].width(s, sz)
-        n = len(s)
-        t += (text("typeb", s, 380, 92 + i * 44, sz, fill=col)
-              + f'<rect x="378" y="{92 + i * 44 - sz}" width="{tw + 6:.0f}" height="{sz * 1.4:.0f}" fill="{VOID}" '
+    W, H = 1200, 460
+    im = Image.open(os.path.join(SRC, "typewriter.png")).convert("RGB")
+    iw = round(im.size[0] * H / im.size[1])
+    buf = io.BytesIO()
+    im.resize((iw * 3 // 2, H * 3 // 2), Image.LANCZOS).save(buf, "JPEG", quality=82, optimize=True, progressive=True)
+    uri = "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
+    defs = (f'<linearGradient id="fadeR" x1="0" y1="0" x2="1" y2="0"><stop offset=".72" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>'
+            f'<mask id="m"><rect width="{iw}" height="{H}" fill="url(#fadeR)"/></mask>')
+    photo = (f'<g mask="url(#m)"><image href="{uri}" width="{iw}" height="{H}"/>'
+             f'<rect class="flicker" width="{iw}" height="{H}" fill="#000"/></g>')
+    tx = iw + 20
+    lines = [("Would you like to", FOG, 30, .6, 0), ("save your progress?", FOG, 30, 1.8, 42),
+             ("Progress saved.", ASH, 24, 4.0, 118), ("Thanks for reading.", ASH, 24, 5.2, 154)]
+    t = ""
+    for s_, col, sz, delay, dy in lines:
+        tw, n, y = F["typeb"].width(s_, sz), len(s_), 170 + dy
+        t += (text("typeb", s_, tx, y, sz, fill=col)
+              + f'<rect x="{tx - 2}" y="{y - sz}" width="{tw + 6:.0f}" height="{sz * 1.4:.0f}" fill="{VOID}" '
               f'style="transform-box:fill-box;transform-origin:right;animation:type {n * .06:.2f}s {delay}s steps({n}) both"/>')
-    # a typewriter, side on
-    tx, ty = 70, 60
-    machine = (f'<g fill="none" stroke="{FOG}" stroke-width="3" stroke-linejoin="round">'
-               f'<path d="M{tx} {ty + 120}l20 -60h200l20 60z"/><rect x="{tx + 10}" y="{ty + 30}" width="240" height="26" rx="13"/>'
-               f'<path d="M{tx + 60} {ty + 30}v-40h140v40" /><path d="M{tx + 80} {ty - 10}h100" stroke-width="1.5"/>'
-               + "".join(f'<circle cx="{tx + 52 + k * 26}" cy="{ty + 94}" r="6"/>' for k in range(7))
-               + f'</g><rect class="ribbon" x="{tx + 112}" y="{ty + 66}" width="36" height="12" fill="{BLOOD}"/>')
-    body = (f'<rect width="{W}" height="{H}" fill="{VOID}"/>' + machine + t
-            + text("italic", "Ink ribbon x1", 380, 184, 24, fill="#a5502c") + grain(W, H, .22))
+    body = (f'<rect width="{W}" height="{H}" fill="{VOID}"/>' + photo + t
+            + text("italic", "Ink ribbon x1", tx, 384, 26, fill="#a5502c") + grain(W, H, .16))
     style = """@keyframes type{0%{transform:scaleX(1)}100%{transform:scaleX(0)}}
-.ribbon{animation:rib 1.2s steps(1) infinite}@keyframes rib{50%{opacity:.35}}"""
-    return svg(W, H, body, style, label="Would you like to save your progress? Progress saved. Thanks for reading.")
+.flicker{opacity:0;animation:flicker 7s steps(1) infinite}
+@keyframes flicker{0%,61%,64%,67%,100%{opacity:0}62%{opacity:.45}65%{opacity:.25}66%{opacity:.6}}"""
+    return svg(W, H, body, style, defs, label="A typewriter on a desk in the save room. Would you like to save your progress? Progress saved. Thanks for reading.")
 
 
 def main():
