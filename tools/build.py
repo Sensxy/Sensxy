@@ -1,13 +1,14 @@
 """Builds the fog-town / survival-horror SVGs used by the profile README.
 
+The pictures are Blender renders (assets/src/*.png), made by the scene scripts in tools/:
+    blender -b --factory-startup --python tools/scene_header.py   (also scene_letter, scene_items,
+    scene_memos, typewriter; run tools/maptex.py before scene_items)
+Then wrap them in SVG with text, fog drift and the heart monitor:
     python tools/build.py
 
 Lettering is converted to outlines so the images look the same everywhere
-(GitHub serves README images with no web fonts). Faces: Garamond for titles and
-the letter, Courier New for anything typewritten. Point FONT_DIR at a folder
-holding GARA.TTF, GARAIT.TTF, cour.ttf and courbd.ttf if you are not on Windows.
-
-Edit the text in the CONTENT section, rerun, commit the assets/ folder.
+(GitHub serves README images with no web fonts). Faces: Garamond and Courier New.
+Point FONT_DIR at a folder holding GARA.TTF, GARAIT.TTF, cour.ttf and courbd.ttf if you are not on Windows.
 The previous design lives in archive/space-terminal/.
 """
 import base64, io, math, os, random
@@ -114,6 +115,16 @@ def png_uri(im):
     return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
 
 
+def jpeg_uri(name, w, h, q=82, crop=None):
+    """A Blender render from assets/src, sized for the SVG at 1.5x for sharp screens."""
+    im = Image.open(os.path.join(SRC, name)).convert("RGB")
+    if crop:
+        im = im.crop(crop)
+    buf = io.BytesIO()
+    im.resize((round(w * 1.5), round(h * 1.5)), Image.LANCZOS).save(buf, "JPEG", quality=q, optimize=True, progressive=True)
+    return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
+
+
 def fog_tile(w, h, seed, density=.6, scale=1):
     """Seamless-horizontally fog as a soft alpha mask, rendered small and scaled up in the SVG."""
     rnd = random.Random(seed)
@@ -144,14 +155,6 @@ def fog_tile(w, h, seed, density=.6, scale=1):
     im = Image.new("RGBA", (w, h), (217, 213, 203, 0))
     im.putalpha(m)
     return png_uri(im)
-
-
-def sepia(name, width, dark="#140e0b", mid="#6e4a35", light="#d6ccb2"):
-    im = Image.open(os.path.join(SRC, name)).convert("L")
-    h = round(im.size[1] * width / im.size[0])
-    im = ImageOps.autocontrast(im.resize((width, h), Image.LANCZOS), cutoff=2)
-    im = ImageOps.colorize(im, black=dark, mid=mid, white=light).quantize(24)
-    return png_uri(im.convert("RGB")), width, h
 
 
 # ------------------------------------------------------------------ CONTENT
@@ -186,36 +189,9 @@ ITEMS = [
          note="A valve handle. It fits the helm.", tags=["Kubernetes", "MongoDB", "YAML"]),
 ]
 
-MEMOS = [
-    dict(title="Do not open", body=["There is cheese in", "this box. I'll eat", "almost anything", "else. Not that."], tilt=-3),
-    dict(title="Two games", body=["Disco Elysium and", "Pathologic 2.", "Don't ask me to", "pick one."], tilt=2, art=True),
-    dict(title="Left arm", body=["A sleeve of manga", "panels, inked one", "page at a time."], tilt=-1.5, sleeve=True),
-]
 
 
 # ------------------------------------------------------------------ header: the fog
-def lamp(x, base, h, col):
-    return (f'<path d="M{x} {base}V{base - h}q0 -14 16 -18h26" fill="none" stroke="{col}" stroke-width="5"/>'
-            f'<path d="M{x + 34} {base - h - 22}h20l-4 10h-12z" fill="{col}"/>')
-
-
-def town(col_far, col_near):
-    rnd = random.Random(11)
-    far, x = [], -10
-    while x < 1220:
-        w, h = rnd.randint(50, 130), rnd.randint(70, 190)
-        far.append(f'<rect x="{x}" y="{360 - h}" width="{w}" height="{h + 160}"/>')
-        if rnd.random() < .5:
-            far.append(f'<rect x="{x + w * .3:.0f}" y="{360 - h - 24}" width="6" height="26"/>')
-        x += w + rnd.randint(0, 14)
-    fence = "".join(f'<path d="M{x} 520V424"/>' for x in range(-6, 1220, 64))
-    mesh = "".join(f'<path d="M{x} 430L{x + 60} 520M{x + 60} 430L{x} 520"/>' for x in range(-6, 1220, 30))
-    return (f'<g fill="{col_far}" opacity=".55">{"".join(far)}</g>'
-            f'{lamp(180, 520, 210, col_near)}{lamp(720, 520, 250, col_near)}'
-            f'<g stroke="{col_near}" stroke-width="4">{fence}<path d="M-6 428H1210" stroke-width="5"/></g>'
-            f'<g stroke="{col_near}" stroke-width="1.2" opacity=".7">{mesh}</g>')
-
-
 def ecg(x, y, w, h):
     """A heart monitor reading Fine, the way the menu screen shows it."""
     mid = y + h * .58
@@ -239,30 +215,30 @@ def header():
     W, H = 1200, 520
     fogA = fog_tile(300, 130, 4, density=.75)
     fogB = fog_tile(300, 130, 9, density=.55)
-    sky = (f'<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4743"/>'
-           f'<stop offset=".6" stop-color="#6e6a63"/><stop offset="1" stop-color="#57534d"/></linearGradient>')
+    shade = ('<linearGradient id="shade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".42"/>'
+             '<stop offset=".6" stop-color="#000" stop-opacity="0"/></linearGradient>')
 
-    def layer(uri, cls, op, y=0):
-        img = f'<image href="{uri}" width="{W}" height="{H}" preserveAspectRatio="none" y="{y}"/>'
+    def layer(uri, cls, op):
+        img = f'<image href="{uri}" width="{W}" height="{H}" preserveAspectRatio="none"/>'
         return f'<g class="{cls}" opacity="{op}">{img}<g transform="translate({W} 0)">{img}</g></g>'
 
     tsz = fit("serif", NAME, 760, 132, track=1)
-    title = (f'<g class="emerge">{text("serif", NAME, 64, 262, tsz, track=1, fill=FOG)}</g>')
-    tag = "".join(text("typeb", s, 68, 320 + i * 34, 24, fill="#ece8de") for i, s in enumerate(TAGLINE))
-    body = (f'<rect width="{W}" height="{H}" fill="url(#sky)"/>'
-            + town("#3a3732", "#25221f")
-            + layer(fogB, "driftB", .7)
+    title = f'<g class="emerge">{text("serif", NAME, 64, 236, tsz, track=1, fill="#ece8de")}</g>'
+    tag = "".join(text("typeb", s, 68, 294 + i * 34, 24, fill="#ece8de") for i, s in enumerate(TAGLINE))
+    body = (f'<image href="{jpeg_uri("header.png", W, H)}" width="{W}" height="{H}"/>'
+            + layer(fogB, "driftB", .35)
+            + f'<rect width="{W}" height="{H}" fill="url(#shade)"/>'
             + f'<g>{title}<g class="emerge2">{tag}</g></g>'
-            + layer(fogA, "driftA", .62)
+            + layer(fogA, "driftA", .3)
             + ecg(W - 372, H - 158, 316, 110)
-            + f'<rect width="{W}" height="{H}" fill="url(#vig)"/>' + grain(W, H, .22))
+            + f'<rect width="{W}" height="{H}" fill="url(#vig)"/>' + grain(W, H, .14))
     style = """
 .driftA{animation:drift 70s linear infinite}.driftB{animation:drift 120s linear infinite reverse}
 @keyframes drift{to{transform:translateX(-1200px)}}
 .emerge{animation:emerge 4.5s .3s ease-out both}.emerge2{animation:emerge 3s 2.6s ease-out both}
 @keyframes emerge{0%{opacity:0;filter:blur(6px)}100%{opacity:1;filter:blur(0)}}
 .pulse{animation:trace 2.6s linear infinite}@keyframes trace{from{stroke-dashoffset:0}to{stroke-dashoffset:calc(var(--len) * -1)}}"""
-    return svg(W, H, body, style, sky, label="Ozan Hessick: DevSecOps engineer in FinTech, 40M+ views across my socials. Condition: fine.")
+    return svg(W, H, body, style, shade, label="Ozan Hessick: DevSecOps engineer in FinTech, 40M+ views across my socials. Condition: fine. Behind the name, an empty street lost in fog.")
 
 
 # ------------------------------------------------------------------ section titles
@@ -277,122 +253,45 @@ def section(title, note):
 
 # ------------------------------------------------------------------ the letter (about)
 def letter():
-    W = 1200
-    pw, px, py = 860, 170, 40
-    size, lead = 25, 36
-    lines = []
-    for p in LETTER:
-        lines += wrap("italic", p, pw - 140, size) if p else [""]
-    H = py + 90 + len(lines) * lead + 120
-    rnd = random.Random(3)
-    paper_pts = [(px, py + 6), (px + pw * .4, py), (px + pw, py + 10), (px + pw - 6, py + H - 110), (px + pw * .6, H - 36), (px + 8, H - 42)]
-    paper = " ".join(f"{x:.0f},{y:.0f}" for x, y in paper_pts)
-    folds = f'<path d="M{px} {py + (H - 80) / 3:.0f}L{px + pw} {py + (H - 80) / 3 + 6:.0f}M{px} {py + 2 * (H - 80) / 3:.0f}L{px + pw} {py + 2 * (H - 80) / 3 - 4:.0f}" stroke="#a89c80" stroke-width="2" opacity=".6"/>'
-    stain = "".join(f'<circle cx="{px + pw - 120 + rnd.uniform(-30, 30):.0f}" cy="{py + 70 + rnd.uniform(-20, 20):.0f}" r="{rnd.uniform(10, 46):.0f}" fill="{RUST}" opacity="{rnd.uniform(.05, .12):.2f}"/>' for _ in range(7))
-    body_t = "".join(text("italic", s, px + 70, py + 90 + i * lead, size, fill=INK) for i, s in enumerate(lines) if s)
-    sig = text("italic", SIGNATURE, px + pw - 90, py + 90 + len(lines) * lead + 50, 40, anchor="end", fill=INK)
-    defs = f'<clipPath id="pc"><polygon points="{paper}"/></clipPath>'
-    body = (f'<rect width="{W}" height="{H}" fill="{VOID}"/>'
-            f'<g class="settle"><g filter="url(#rough)"><polygon points="{paper}" fill="{PAPER}"/></g>'
-            f'<g clip-path="url(#pc)">{stain}{folds}<rect width="{W}" height="{H}" fill="#3a2a1a" filter="url(#grain)" opacity=".35"/></g>'
-            f'<g filter="url(#bleed)">{body_t}{sig}</g></g>' + grain(W, H, .2))
+    W, H = 1200, 904
     flat = " ".join(p for p in LETTER if p)
-    return svg(W, H, body, ".settle{animation:settle 2.4s ease-out both}@keyframes settle{0%{opacity:0;transform:translateY(-10px)}100%{opacity:1}}",
-               defs, label=f"A letter. {flat} Signed, {SIGNATURE}.")
+    body = (f'<rect width="{W}" height="{H}" fill="{VOID}"/>'
+            f'<g class="settle"><image href="{jpeg_uri("letter.png", W, H)}" width="{W}" height="{H}"/></g>' + grain(W, H, .12))
+    return svg(W, H, body, ".settle{animation:settle 2.4s ease-out both}@keyframes settle{0%{opacity:0}100%{opacity:1}}",
+               label=f"A letter on a desk, next to its envelope and a rusted key. {flat} Signed, {SIGNATURE}.")
 
 
 # ------------------------------------------------------------------ item box (projects)
-def icon(kind, cx, cy):
-    s = f'fill="none" stroke="{FOG}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"'
-    if kind == "book":
-        return (f'<g {s}><path d="M{cx - 60} {cy - 44}q30 -12 58 4v92q-28 -16 -58 -4z"/><path d="M{cx + 60} {cy - 44}q-30 -12 -58 4v92q28 -16 58 -4z"/>'
-                + "".join(f'<path d="M{cx - 50} {cy - 26 + k * 16}q20 -7 40 2M{cx + 10} {cy - 24 + k * 16}q20 -9 40 -2" stroke-width="1.6" opacity=".6"/>' for k in range(5))
-                + f'</g><path class="page" d="M{cx - 2} {cy - 40}q26 -14 54 -6v90q-28 -8 -54 6z" fill="{VOID}" stroke="{FOG}" stroke-width="2.2"/>')
-    if kind == "tape":
-        return (f'<g {s}><rect x="{cx - 66}" y="{cy - 40}" width="132" height="84" rx="6"/><rect x="{cx - 44}" y="{cy - 22}" width="88" height="34" rx="4"/>'
-                f'<path d="M{cx - 40} {cy + 44}l10 -18h60l10 18"/></g>'
-                f'<g class="reel"><circle cx="{cx - 24}" cy="{cy - 5}" r="11" fill="none" stroke="{FOG}" stroke-width="3" stroke-dasharray="6 4"/></g>'
-                f'<g class="reel"><circle cx="{cx + 24}" cy="{cy - 5}" r="11" fill="none" stroke="{FOG}" stroke-width="3" stroke-dasharray="6 4"/></g>')
-    if kind == "map":
-        route = f'M{cx - 50} {cy + 30}C{cx - 30} {cy - 10} {cx - 10} {cy + 26} {cx + 8} {cy - 6}S{cx + 40} {cy - 30} {cx + 52} {cy - 28}'
-        return (f'<g {s}><path d="M{cx - 70} {cy - 40}l46 -10 46 10 46 -10v84l-46 10 -46 -10 -46 10z"/>'
-                f'<path d="M{cx - 24} {cy - 50}v84M{cx + 22} {cy - 40}v84" stroke-width="1.6" opacity=".6"/></g>'
-                f'<path class="route" d="{route}" fill="none" stroke="{BLOOD}" stroke-width="3.5" stroke-dasharray="7 6"/>'
-                f'<path d="M{cx + 46} {cy - 36}l12 12M{cx + 58} {cy - 36}l-12 12" stroke="{BLOOD}" stroke-width="4"/>')
-    if kind == "valve":
-        spokes = "".join(f'<path d="M{cx} {cy}L{cx + math.cos(a) * 44:.1f} {cy + math.sin(a) * 44:.1f}"/>' for a in [i * math.tau / 7 - math.pi / 2 for i in range(7)])
-        knobs = "".join(f'<circle cx="{cx + math.cos(a) * 52:.1f}" cy="{cy + math.sin(a) * 52:.1f}" r="5" fill="{FOG}" stroke="none"/>' for a in [i * math.tau / 7 - math.pi / 2 for i in range(7)])
-        return f'<g class="turn" style="transform-origin:{cx}px {cy}px"><g {s}><circle cx="{cx}" cy="{cy}" r="44"/><circle cx="{cx}" cy="{cy}" r="10"/>{spokes}</g>{knobs}</g>'
-    return ""
-
-
 def item(c):
-    W, H = 600, 300
-    sx, sy, ss = 24, 24, 180
-    tsz = fit("serif", c["name"], W - 250, 42)
-    tags = text("typeb", "  ".join(c["tags"]), 230, 216, fit("typeb", "  ".join(c["tags"]), W - 260, 20), fill=ASH)
-    lines = wrap("typeb", c["line"], W - 260, 22)
-    desc = "".join(text("typeb", s, 230, 122 + i * 30, 22, fill=FOG) for i, s in enumerate(lines))
+    W, H = 600, 320
+    sx, sy, ss = 22, 22, H - 44
+    tx = sx + ss + 22
+    cw = W - tx - 26
+    tsz = fit("serif", c["name"], cw, 40)
+    lines = wrap("typeb", c["line"], cw, 20)
+    desc = "".join(text("typeb", s, tx, 108 + i * 28, 20, fill=FOG) for i, s in enumerate(lines))
+    tag = "  ".join(c["tags"])
+    tags = text("typeb", tag, tx, 108 + len(lines) * 28 + 18, fit("typeb", tag, cw, 17), fill=ASH)
+    defs = f'<clipPath id="slot"><rect x="{sx}" y="{sy}" width="{ss}" height="{ss}"/></clipPath>'
     body = (f'<rect width="{W}" height="{H}" fill="{VOID}"/>'
-            f'<rect x="{sx}" y="{sy}" width="{ss}" height="{ss}" fill="#1c1512" stroke="{RUST}" stroke-width="3" filter="url(#rough)"/>'
-            f'<rect x="{sx + 8}" y="{sy + 8}" width="{ss - 16}" height="{ss - 16}" fill="none" stroke="{ASH}" stroke-opacity=".35" stroke-width="1.5"/>'
-            + icon(c["icon"], sx + ss / 2, sy + ss / 2)
-            + text("serif", c["name"], 230, 74, tsz, fill=FOG)
+            f'<g clip-path="url(#slot)"><image href="{jpeg_uri(f"item-{c["slug"]}.png", ss, ss, crop=(60, 60, 660, 660))}" x="{sx}" y="{sy}" width="{ss}" height="{ss}"/></g>'
+            f'<rect x="{sx}" y="{sy}" width="{ss}" height="{ss}" fill="none" stroke="{RUST}" stroke-width="3" filter="url(#rough)"/>'
+            + text("serif", c["name"], tx, 64, tsz, fill=FOG)
             + desc + tags
-            + text("italic", c["note"], sx, H - 38, 26, fill="#a9a398")
-            + text("typeb", "Examine", W - 28, H - 40, 22, anchor="end", fill="#b8352a")
-            + f'<path d="M{W - 136} {H - 32}H{W - 28}" stroke="#b8352a" stroke-width="2"/>'
+            + text("italic", c["note"], tx, H - 64, fit("italic", c["note"], cw, 22), fill="#a9a398")
+            + text("typeb", "Examine", W - 26, H - 28, 20, anchor="end", fill="#b8352a")
+            + f'<path d="M{W - 124} {H - 21}H{W - 26}" stroke="#b8352a" stroke-width="2"/>'
             + f'<rect x="1.5" y="1.5" width="{W - 3}" height="{H - 3}" fill="none" stroke="{RUST}" stroke-opacity=".6" stroke-width="3"/>'
-            + grain(W, H, .22))
-    style = """.page{transform-box:fill-box;transform-origin:left;animation:page 5s ease-in-out infinite}
-@keyframes page{0%,55%{transform:scaleX(1)}75%,100%{transform:scaleX(-1)}}
-.reel{transform-box:fill-box;transform-origin:center;animation:spin 3s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
-.route{animation:route 6s linear infinite}@keyframes route{to{stroke-dashoffset:-130}}
-.turn{animation:turn 9s ease-in-out infinite}@keyframes turn{50%{transform:rotate(100deg)}}"""
-    return svg(W, H, body, style, label=f'{c["name"]}: {c["line"]} Built with {", ".join(c["tags"])}.')
+            + grain(W, H, .14))
+    return svg(W, H, body, "", defs, label=f'{c["name"]}: {c["line"]} Built with {", ".join(c["tags"])}.')
 
 
 # ------------------------------------------------------------------ memos (fun facts)
 def memos():
     W, H = 1200, 460
-    mw, mh, gap = 360, 390, 30
-    out = []
-    for i, m in enumerate(MEMOS):
-        x, y = 30 + i * (mw + gap), 36
-        cx, cy = x + mw / 2, y + mh / 2
-        art = ""
-        if m.get("art"):
-            for j, (img, ox) in enumerate((("disco-elysium.png", 30), ("pathologic-2.png", 186))):
-                uri, iw, ih = sepia(img, 300)
-                art += (f'<clipPath id="g{j}"><rect x="{x + ox}" y="{y + 70}" width="144" height="120"/></clipPath>'
-                        f'<image href="{uri}" x="{x + ox}" y="{y + 70}" width="144" height="120" preserveAspectRatio="xMidYMid slice" clip-path="url(#g{j})"/>'
-                        f'<rect x="{x + ox}" y="{y + 70}" width="144" height="120" fill="none" stroke="{INK}" stroke-width="2"/>')
-        elif m.get("sleeve"):
-            rnd = random.Random(5)
-            cells = []
-            for r in range(3):
-                xx = x + 30
-                while xx < x + mw - 40:
-                    w = rnd.choice([60, 80, 100])
-                    w = min(w, x + mw - 30 - xx)
-                    fillop = rnd.choice([0, 0, .15, .5])
-                    cells.append(f'<rect class="ink" style="animation-delay:{len(cells) * .25:.2f}s" x="{xx}" y="{y + 70 + r * 42}" width="{w - 6}" height="36" fill="{INK}" fill-opacity="{fillop}" stroke="{INK}" stroke-width="2"/>')
-                    xx += w
-            art = "".join(cells)
-        else:
-            art = (f'<g stroke="{INK}" stroke-width="2.5" fill="none" stroke-linejoin="round"><path d="M{cx - 80} {y + 110}l80 -30 80 30v70l-80 30 -80 -30z"/>'
-                   f'<path d="M{cx - 80} {y + 110}l80 30 80 -30M{cx} {y + 140}v70"/></g>'
-                   f'<g class="stamp"><rect x="{cx - 92}" y="{y + 132}" width="184" height="44" fill="none" stroke="{BLOOD}" stroke-width="4" transform="rotate(-9 {cx} {y + 154})"/>'
-                   + text("serif", "Quarantined", cx, y + 166, 32, anchor="middle", fill=BLOOD, extra=f'transform="rotate(-9 {cx} {y + 154})"') + "</g>")
-        lines = "".join(text("type", s, x + 30, y + 256 + k * 28, 20, fill=INK) for k, s in enumerate(m["body"]))
-        out.append(f'<g transform="rotate({m["tilt"]} {cx} {cy})">'
-                   f'<g filter="url(#rough)"><rect x="{x}" y="{y}" width="{mw}" height="{mh}" fill="{PAPER}"/></g>'
-                   + text("serif", m["title"], x + 30, y + 50, 32, fill=INK) + art + f'<g filter="url(#bleed)">{lines}</g>'
-                   + f'<circle cx="{cx}" cy="{y + 12}" r="7" fill="{RUST}"/></g>')
-    body = f'<rect width="{W}" height="{H}" fill="{VOID}"/>' + "".join(out) + grain(W, H, .22)
-    style = """.stamp{animation:stamp 4s steps(1) infinite}@keyframes stamp{0%{opacity:.95}50%{opacity:.6}}
-.ink{animation:ink 9s ease-in-out infinite}@keyframes ink{0%,3%{opacity:0}8%,100%{opacity:1}}"""
-    return svg(W, H, body, style, label="Memos. I can't stand cheese but will eat almost anything else. My favourite games are Disco Elysium and Pathologic 2. I have a sleeve tattoo of manga panels.")
+    body = f'<image href="{jpeg_uri("memos.png", W, H)}" width="{W}" height="{H}"/>' + grain(W, H, .12)
+    return svg(W, H, body, label="Three memos pinned to a wall. Do not open: there is cheese in this box, I'll eat almost anything else, not that. "
+               "Two games: Disco Elysium and Pathologic 2, don't ask me to pick one. Left arm: a sleeve of manga panels, inked one page at a time.")
 
 
 # ------------------------------------------------------------------ footer: the save room
